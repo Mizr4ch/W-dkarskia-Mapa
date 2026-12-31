@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#102b3c" />
+    <meta name="description" content="Prywatna mapa łowisk i dziennik wypraw wędkarskich." />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/app-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="app.css" />
+    <title>Mapa Łowisk</title>
+    <script defer src="app.js"></script>
+  </head>
+  <body class="auth-locked">
+    <section class="auth-gate" id="auth-gate" aria-labelledby="auth-title">
+      <div class="auth-card">
+        <div class="auth-mark">🎣</div>
+        <p class="eyebrow">MAPA ŁOWISK</p>
+        <h1 id="auth-title">Twoje łowiska na każdym urządzeniu</h1>
+        <p id="auth-description">Zaloguj się, aby synchronizować łowiska, pinezki i wyprawy między telefonem, tabletem i komputerem.</p>
+        <form id="auth-form">
+          <label class="field full"><span>E-mail</span><input id="auth-email" type="email" autocomplete="email" required /></label>
+          <label class="field full" id="auth-password-wrap"><span>Hasło</span><input id="auth-password" type="password" autocomplete="current-password" minlength="6" required /></label>
+          <p class="auth-error" id="auth-error" role="alert" hidden></p>
+          <button class="button primary auth-submit" id="auth-login" type="submit">Zaloguj się</button>
+          <button class="button quiet auth-submit" id="auth-register" type="button">Utwórz konto</button>
+          <button class="auth-link" id="auth-reset" type="button">Nie pamiętam hasła</button>
+        </form>
+        <button class="button quiet auth-submit" id="auth-signout" type="button" hidden>Wyloguj z konta</button>
+        <p class="auth-footnote" id="auth-setup-note">Dane do logowania są obsługiwane przez Firebase Authentication. Hasło nie jest przechowywane w aplikacji.</p>
+      </div>
+    </section>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Mapa Łowisk — strona główna">
+        <span class="brand-mark" aria-hidden="true">⌖</span>
+        <span><strong>Mapa Łowisk</strong><small>Twoje miejsca. Twoje notatki.</small></span>
+      </a>
+      <div class="top-actions">
+        <button class="button quiet signout-button" id="signout-button" type="button">Wyloguj</button>
+        <button class="button quiet" id="export-button" type="button" title="Zapisz kopię łowisk, pinezek i dziennika">Kopia danych</button>
+        <button class="button quiet" id="import-button" type="button">Wczytaj kopię</button>
+        <details class="mobile-actions" id="mobile-actions">
+          <summary aria-label="Więcej opcji">⋮</summary>
+          <div class="mobile-actions-menu">
+            <button type="button" id="mobile-export-button">Kopia danych</button>
+            <button type="button" id="mobile-import-button">Wczytaj kopię</button>
+            <button type="button" id="install-app-button" hidden>Zainstaluj aplikację</button>
+            <button type="button" id="mobile-signout-button">Wyloguj</button>
+          </div>
+        </details>
+        <button class="button icon-button" id="settings-button" type="button" aria-label="Ustawienia" title="Ustawienia">⚙</button>
+        <input id="import-file" type="file" accept="application/json,.json" hidden />
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="map-panel" aria-label="Mapa łowisk">
+        <div class="map-tools">
+          <div class="map-tools-left">
+            <label class="select-wrap" for="map-type">
+              <span class="sr-only">Rodzaj mapy</span>
+              <select id="map-type">
+                <option value="roadmap">Mapa</option>
+                <option value="satellite">Satelita</option>
+                <option value="hybrid">Satelita + nazwy</option>
+                <option value="terrain">Teren</option>
+              </select>
+            </label>
+            <button class="button quiet" id="locate-button" type="button"><span class="location-label-full">◎ Moja lokalizacja</span><span class="location-label-short">◎ Lokalizacja</span></button>
+          </div>
+          <button class="button primary" id="add-pin-button" type="button">＋ Dodaj pinezkę</button>
+        </div>
+        <div class="map-stage">
+          <div id="map" role="application" aria-label="Interaktywna mapa Google"></div>
+          <div class="map-empty" id="map-empty">
+            <div class="empty-card">
+              <span class="empty-icon" aria-hidden="true">⌖</span>
+              <h1>Podłącz mapę Google</h1>
+              <p>Dodaj własny klucz API. Zapisane pinezki pozostają na tym urządzeniu.</p>
+              <button class="button primary" id="map-settings-button" type="button">Dodaj klucz API</button>
+              <p class="tiny">Po podłączeniu mapy możesz wskazać łowisko albo dodać pinezkę.</p>
+            </div>
+          </div>
+          <div class="map-message" id="map-message" role="status" aria-live="polite"></div>
+          <div class="add-mode-banner" id="add-mode-banner" hidden><span id="add-mode-text">Wybierz punkt na mapie.</span><button id="cancel-add-button" type="button">Anuluj</button></div>
+        </div>
+        <div class="map-footer">
+          <span><i class="legend-dot spot"></i>Miejscówka</span>
+          <span><i class="legend-dot drop"></i>Wywózka</span>
+          <span><i class="legend-dot access"></i>Dojazd</span>
+          <span><i class="legend-dot hazard"></i>Przeszkoda</span>
+          <span class="privacy-note">Dane synchronizowane · zdjęcia lokalne</span>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="Łowiska i zapisane miejsca">
+        <div class="sidebar-heading">
+          <div>
+            <p class="eyebrow">PRYWATNA MAPA</p>
+            <h2>Zapisane miejsca <span class="count-pill" id="pin-count">0</span></h2>
+          </div>
+          <button class="button primary compact" id="add-pin-mobile" type="button">＋ Dodaj</button>
+        </div>
+        <div class="sidebar-tabs" role="tablist" aria-label="Widok panelu bocznego">
+          <button class="sidebar-tab active" id="places-tab" type="button" role="tab" aria-selected="true">Łowiska i pinezki</button>
+          <button class="sidebar-tab" id="journal-tab" type="button" role="tab" aria-selected="false">Dziennik wypraw</button>
+        </div>
+        <section class="sidebar-panel" id="places-panel" role="tabpanel" aria-labelledby="places-tab">
+        <div class="filters">
+          <div class="fishery-controls">
+            <label class="select-wrap fishery-select" for="fishery-filter">
+              <span class="sr-only">Wybierz łowisko</span>
+              <select id="fishery-filter"><option value="all">Wszystkie łowiska</option></select>
+            </label>
+            <button class="button quiet fishery-add" id="add-fishery-button" type="button">＋ Dodaj łowisko</button>
+          </div>
+          <div class="fishery-actions" id="fishery-actions" hidden>
+            <button class="mini-button" id="set-fishery-location-button" type="button">Ustaw na mapie</button>
+            <button class="mini-button" id="edit-fishery-button" type="button">Edytuj łowisko</button>
+          </div>
+          <label class="search-box"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="Szukaj miejsca lub notatki" autocomplete="off" /></label>
+          <label class="select-wrap filter-select" for="type-filter">
+            <span class="sr-only">Filtruj rodzaj pinezki</span>
+            <select id="type-filter">
+              <option value="all">Wszystkie rodzaje</option>
+              <option value="spot">Miejscówki</option>
+              <option value="drop">Wywózki zanęty</option>
+              <option value="access">Dojazd i parking</option>
+              <option value="hazard">Przeszkody</option>
+            </select>
+          </label>
+        </div>
+        <div class="pin-list" id="pin-list"></div>
+        <div class="list-empty" id="list-empty">
+          <span aria-hidden="true">🎣</span>
+          <strong>Tu pojawią się Twoje pinezki</strong>
+          <p>Wybierz łowisko z listy albo dodaj je, wskazując punkt na mapie. Potem dodawaj miejscówki, wywózki i dojazdy.</p>
+          <button class="button quiet" id="first-pin-button" type="button">Dodaj pierwszą pinezkę</button>
+        </div>
+        </section>
+        <section class="sidebar-panel journal-panel" id="journal-panel" role="tabpanel" aria-labelledby="journal-tab" hidden>
+          <div class="journal-toolbar">
+            <label class="select-wrap journal-filter" for="journal-fishery-filter">
+              <span class="sr-only">Filtruj wyprawy po łowisku</span>
+              <select id="journal-fishery-filter"><option value="all">Wszystkie łowiska</option></select>
+            </label>
+            <button class="button primary" id="add-trip-button" type="button">＋ Wyprawa</button>
+          </div>
+          <div class="journal-summary" id="journal-summary"></div>
+          <section class="bait-stats-section" aria-labelledby="bait-stats-title">
+            <div class="journal-section-heading"><h3 id="bait-stats-title">Skuteczność przynęt</h3><span>ryby zapisane</span></div>
+            <div id="bait-stats" class="bait-stats"></div>
+          </section>
+          <div class="journal-section-heading trip-list-heading"><h3>Wyprawy</h3><span id="trip-count">0</span></div>
+          <div class="trip-list" id="trip-list"></div>
+          <div class="journal-empty" id="journal-empty">
+            <span aria-hidden="true">📓</span>
+            <strong>Brak zapisanych wypraw</strong>
+            <p>Dodaj wyprawę i zapisuj złowione ryby, przynęty oraz warunki.</p>
+            <button class="button quiet" id="first-trip-button" type="button">Dodaj pierwszą wyprawę</button>
+          </div>
+        </section>
+        <div class="sidebar-bottom">
+          <span class="sync-dot"></span> <span id="sync-status">Łączenie z kontem…</span>
+          <button id="help-button" class="text-button" type="button">Jak to działa?</button>
+        </div>
+      </aside>
+    </main>
+
+    <dialog class="dialog" id="pin-dialog">
+      <form id="pin-form" method="dialog">
+        <div class="dialog-heading">
+          <div><p class="eyebrow">PINEZKA</p><h2 id="pin-dialog-title">Dodaj miejsce</h2></div>
+          <button class="close-button" type="button" data-close="pin-dialog" aria-label="Zamknij">×</button>
+        </div>
+        <div class="form-grid">
+          <label class="field full"><span>Nazwa miejsca</span><input id="pin-name" name="name" maxlength="80" placeholder="np. zatoka przy trzcinach" required /></label>
+          <label class="field"><span>Rodzaj</span>
+            <select id="pin-type" name="type">
+              <option value="spot">🎣 Miejscówka</option>
+              <option value="drop">🟠 Wywózka zanęty</option>
+              <option value="access">🚗 Dojazd / parking</option>
+              <option value="hazard">⚠ Przeszkoda</option>
+            </select>
+          </label>
+          <label class="field full"><span>Łowisko</span><select id="pin-fishery"><option value="">Bez przypisanego łowiska</option></select></label>
+          <label class="field"><span>Głębokość (m)</span><input id="pin-depth" name="depth" type="number" min="0" max="1000" step="0.1" placeholder="opcjonalnie" /></label>
+          <label class="field"><span>Szerokość geograficzna</span><input id="pin-lat" name="lat" type="number" step="any" min="-90" max="90" required /></label>
+          <label class="field"><span>Długość geograficzna</span><input id="pin-lng" name="lng" type="number" step="any" min="-180" max="180" required /></label>
+          <label class="field full"><span>Przynęta / zestaw</span><input id="pin-bait" name="bait" maxlength="120" placeholder="opcjonalnie" /></label>
+          <label class="field full"><span>Notatka</span><textarea id="pin-note" name="note" rows="3" maxlength="1000" placeholder="warunki, dno, dojście, wskazówki…"></textarea></label>
+        </div>
+        <div class="dialog-actions">
+          <button class="button danger quiet" id="delete-pin-button" type="button" hidden>Usuń pinezkę</button>
+          <span class="action-spacer"></span>
+          <button class="button quiet" type="button" data-close="pin-dialog">Anuluj</button>
+          <button class="button primary" type="submit">Zapisz pinezkę</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog" id="fishery-dialog">
+      <form id="fishery-form" method="dialog">
+        <div class="dialog-heading">
+          <div><p class="eyebrow">ŁOWISKO</p><h2 id="fishery-dialog-title">Dodaj łowisko</h2></div>
+          <button class="close-button" type="button" data-close="fishery-dialog" aria-label="Zamknij">×</button>
+        </div>
+        <div class="form-grid">
+          <label class="field full"><span>Nazwa łowiska</span><input id="fishery-name" maxlength="80" placeholder="np. Zalew Nielisz" required /></label>
+          <label class="field"><span>Szerokość geograficzna</span><input id="fishery-lat" type="number" step="any" min="-90" max="90" /></label>
+          <label class="field"><span>Długość geograficzna</span><input id="fishery-lng" type="number" step="any" min="-180" max="180" /></label>
+          <label class="field full"><span>Notatka</span><textarea id="fishery-note" rows="3" maxlength="500" placeholder="opcjonalnie"></textarea></label>
+        </div>
+        <div class="dialog-actions">
+          <button class="button danger quiet" id="delete-fishery-button" type="button" hidden>Usuń łowisko</button>
+          <span class="action-spacer"></span>
+          <button class="button quiet" type="button" data-close="fishery-dialog">Anuluj</button>
+          <button class="button primary" type="submit">Zapisz łowisko</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog" id="trip-dialog">
+      <form id="trip-form" method="dialog">
+        <div class="dialog-heading">
+          <div><p class="eyebrow">DZIENNIK</p><h2 id="trip-dialog-title">Nowa wyprawa</h2></div>
+          <button class="close-button" type="button" data-close="trip-dialog" aria-label="Zamknij">×</button>
+        </div>
+        <div class="form-grid">
+          <label class="field"><span>Data</span><input id="trip-date" type="date" required /></label>
+          <label class="field"><span>Łowisko</span><select id="trip-fishery"><option value="">Bez wybranego łowiska</option></select></label>
+          <label class="field full"><span>Miejscówka / pinezka</span><select id="trip-pin"><option value="">Bez wybranej pinezki</option></select></label>
+          <label class="field full"><span>Warunki (np. wiatr, pogoda, ciśnienie)</span><input id="trip-conditions" maxlength="180" placeholder="opcjonalnie" /></label>
+          <label class="field full"><span>Notatki z wyprawy</span><textarea id="trip-note" rows="3" maxlength="1000" placeholder="opcjonalnie"></textarea></label>
+        </div>
+        <div class="dialog-actions">
+          <span class="action-spacer"></span>
+          <button class="button quiet" type="button" data-close="trip-dialog">Anuluj</button>
+          <button class="button primary" type="submit">Zapisz wyprawę</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog" id="trip-detail-dialog">
+      <div class="trip-detail-content">
+        <div class="dialog-heading">
+          <div><p class="eyebrow">DZIENNIK WYPRAW</p><h2 id="trip-detail-title">Wyprawa</h2></div>
+          <button class="close-button" type="button" data-close="trip-detail-dialog" aria-label="Zamknij">×</button>
+        </div>
+        <div class="trip-detail-meta" id="trip-detail-meta"></div>
+        <div class="trip-catch-heading"><h3>Złowione ryby <span class="count-pill" id="trip-catch-count">0</span></h3><button class="button primary" id="add-catch-button" type="button">＋ Dodaj rybę</button></div>
+        <div class="trip-catch-list" id="trip-catch-list"></div>
+        <div class="dialog-actions">
+          <button class="button danger quiet" id="delete-trip-button" type="button">Usuń wyprawę</button>
+          <span class="action-spacer"></span>
+          <button class="button quiet" id="edit-trip-button" type="button">Edytuj wyprawę</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="dialog" id="catch-dialog">
+      <form id="catch-form" method="dialog">
+        <div class="dialog-heading">
+          <div><p class="eyebrow">ZŁOWIONA RYBA</p><h2 id="catch-dialog-title">Dodaj rybę</h2></div>
+          <button class="close-button" type="button" data-close="catch-dialog" aria-label="Zamknij">×</button>
+        </div>
+        <div class="form-grid">
+          <label class="field full"><span>Gatunek</span><input id="catch-species" maxlength="60" placeholder="np. karp" required /></label>
+          <label class="field"><span>Waga (kg)</span><input id="catch-weight" type="number" min="0" max="1000" step="0.01" placeholder="opcjonalnie" /></label>
+          <label class="field"><span>Długość (cm)</span><input id="catch-length" type="number" min="0" max="300" step="0.1" placeholder="opcjonalnie" /></label>
+          <label class="field"><span>Przynęta</span><input id="catch-bait" maxlength="100" placeholder="np. kulka 20 mm" /></label>
+          <label class="field"><span>Godzina</span><input id="catch-time" type="time" /></label>
+          <label class="field full"><span>Notatka</span><textarea id="catch-note" rows="2" maxlength="500" placeholder="opcjonalnie"></textarea></label>
+          <label class="field full"><span>Zdjęcie</span><input id="catch-photo" type="file" accept="image/*" capture="environment" /></label>
+          <label class="photo-remove field full" id="remove-photo-wrap" hidden><span><input id="remove-catch-photo" type="checkbox" /> Usuń zapisane zdjęcie</span></label>
+          <img class="catch-photo-preview" id="catch-photo-preview" alt="Podgląd zdjęcia ryby" hidden />
+        </div>
+        <div class="dialog-actions">
+          <span class="action-spacer"></span>
+          <button class="button quiet" type="button" data-close="catch-dialog">Anuluj</button>
+          <button class="button primary" type="submit">Zapisz rybę</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog settings-dialog" id="settings-dialog">
+      <form id="settings-form" method="dialog">
+        <div class="dialog-heading">
+          <div><p class="eyebrow">POŁĄCZENIE</p><h2>Ustawienia mapy</h2></div>
+          <button class="close-button" type="button" data-close="settings-dialog" aria-label="Zamknij">×</button>
+        </div>
+        <label class="field full"><span>Klucz API Google Maps</span><input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Wklej klucz API" /></label>
+        <div class="info-box">
+          <strong>Klucz zostaje w tej przeglądarce.</strong>
+          <p>W Google Cloud ogranicz go do Maps JavaScript API oraz adresu strony, z którego będzie uruchamiana aplikacja. Nie dodawaj go do kopii pinezek.</p>
+          <a href="https://developers.google.com/maps/documentation/javascript/get-api-key" target="_blank" rel="noreferrer">Instrukcja utworzenia klucza ↗</a>
+        </div>
+        <div class="dialog-actions">
+          <span class="action-spacer"></span>
+          <button class="button quiet" type="button" data-close="settings-dialog">Anuluj</button>
+          <button class="button primary" type="submit">Zapisz i połącz</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog help-dialog" id="help-dialog">
+      <div class="dialog-heading"><div><p class="eyebrow">SZYBKI START</p><h2>Jak używać mapy</h2></div><button class="close-button" type="button" data-close="help-dialog" aria-label="Zamknij">×</button></div>
+      <ol class="help-list">
+        <li>Dodaj klucz Google Maps w ustawieniach.</li>
+        <li>Wybierz <b>＋ Dodaj łowisko</b>, kliknij jego punkt na mapie i wpisz nazwę.</li>
+        <li>Wybierz łowisko z listy, a potem dodawaj do niego pinezki miejsc, wywózek i dojazdu.</li>
+        <li>W zakładce <b>Dziennik wypraw</b> dodaj wyprawę, a następnie dopisuj złowione ryby i przynęty.</li>
+        <li>Eksportuj kopię JSON, żeby zachować łowiska, pinezki i dziennik lub przenieść je na inne urządzenie.</li>
+        <li>Na Androidzie instalacja wymaga adresu HTTPS; w Chrome wybierz <b>Zainstaluj aplikację</b>.</li>
+      </ol>
+      <p class="small-note">Lista startowa wód PZW Chełm pochodzi z <a href="https://chelm.pzw.pl/strefa-wedkarza/wykaz-wod" target="_blank" rel="noreferrer">oficjalnego wykazu</a>. Dla każdej pozycji ustaw punkt na mapie. Łowiska, pinezki i wyprawy synchronizują się z kontem Firebase; zdjęcia pozostają lokalne.</p>
+      <div class="dialog-actions"><span class="action-spacer"></span><button class="button primary" type="button" data-close="help-dialog">Rozumiem</button></div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

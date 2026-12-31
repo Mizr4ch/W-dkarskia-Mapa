@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/sync/{section} {
+      allow read: if request.auth != null
+        && request.auth.uid == userId
+        && section in ['fisheries', 'pins', 'trips'];
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && section in ['fisheries', 'pins', 'trips']
+        && request.resource.data.keys().hasOnly(['json', 'updatedAt'])
+        && request.resource.data.json is string;
+    }
+  }
+}

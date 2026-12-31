@@ -1,0 +1,9 @@
+firebase-config.json
+android-native/app/google-services.json
+android-native/local.properties
+android-native/secrets.properties
+android-native/app/local.properties
+android-native/app/secrets.properties
+android-native/.idea/
+android-native/build/
+android-native/app/build/
