@@ -8,7 +8,7 @@ export async function createFirebaseClient(config) {
   ]);
   const app = appSdk.initializeApp(config, 'MapaLowiskWeb');
   const auth = authSdk.getAuth(app);
-  const db = storeSdk.getFirestore(app);
+  const db = storeSdk.initializeFirestore(app, { localCache: storeSdk.persistentLocalCache({ tabManager: storeSdk.persistentMultipleTabManager() }) });
 
   const refsFor = (uid) => Object.fromEntries(['fisheries', 'pins', 'trips'].map((name) => [
     name, storeSdk.doc(db, 'users', uid, 'sync', name),
