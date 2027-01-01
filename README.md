@@ -50,3 +50,4 @@ sd
 ## Wersja natywna na Androida
 
 Projekt Android w Kotlinie znajduje się w folderze [`android-native`](android-native/README.md). Używa natywnego Google Maps SDK, wspólnego konta Firebase i może też wczytać kopię JSON.
+asd
