@@ -24,7 +24,8 @@ export default {
 
     const response = await fetch(api);
     if (!response.ok) {
-      return json({ error: 'Nie udało się pobrać pogody.' }, 502);
+      const details = await response.text();
+      return json({ error: 'Google odrzucił zapytanie.', status: response.status, details }, 502);
     }
     const data = await response.json();
     return json({
