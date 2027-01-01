@@ -13,8 +13,7 @@ export default {
       return json({ error: 'Niepoprawne współrzędne.' }, 400);
     }
     if (!env.GOOGLE_WEATHER_KEY) {
-      return json({ error: 'Brak klucza.', widzianeNazwy: Object.keys(env) }, 500);
-    }
+      return json({ error: 'Brak klucza Weather API w konfiguracji serwera.' }, 500);
     }
     const api = new URL('https://weather.googleapis.com/v1/currentConditions:lookup');
     api.searchParams.set('key', env.GOOGLE_WEATHER_KEY);
@@ -23,7 +22,7 @@ export default {
     api.searchParams.set('units_system', 'METRIC');
     api.searchParams.set('languageCode', 'pl');
 
-    const response = await fetch(api, { cf: { cacheTtl: 600, cacheEverything: false } });
+    const response = await fetch(api);
     if (!response.ok) {
       return json({ error: 'Nie udało się pobrać pogody.' }, 502);
     }
