@@ -1082,6 +1082,18 @@ $('#locate-button').addEventListener('click', () => {
     { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 },
   );
 });
+$('#save-here-button').addEventListener('click', () => {
+  if (!navigator.geolocation) { showToast('Ta przeglądarka nie udostępnia lokalizacji.'); return; }
+  showToast('Pobieram Twoją lokalizację…');
+  navigator.geolocation.getCurrentPosition(
+    ({ coords }) => {
+      stopAddingMode();
+      openPinDialog(null, { lat: Number(coords.latitude.toFixed(6)), lng: Number(coords.longitude.toFixed(6)) });
+    },
+    () => showToast('Nie udało się pobrać lokalizacji. Sprawdź zgodę przeglądarki.'),
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+  );
+});
 $('#help-button').addEventListener('click', () => els.helpDialog.showModal());
 document.querySelectorAll('[data-close]').forEach((button) => button.addEventListener('click', () => closeDialog(button.dataset.close)));
 els.placesTab.addEventListener('click', () => setSidebarTab('places'));
