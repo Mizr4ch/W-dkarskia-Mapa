@@ -1,0 +1,9 @@
+.git
+.gitignore
+.assetsignore
+.wrangler
+node_modules
+android-native
+firebase
+README.md
+wrangler.jsonc
