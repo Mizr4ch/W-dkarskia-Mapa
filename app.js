@@ -1094,6 +1094,26 @@ $('#save-here-button').addEventListener('click', () => {
     { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
   );
 });
+$('#weather-button').addEventListener('click', async () => {
+  if (!map) { openSettings(); return; }
+  const center = map.getCenter();
+  showToast('Pobieram pogodę…');
+  try {
+    const response = await fetch(`/api/weather?lat=${center.lat()}&lng=${center.lng()}`);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Błąd pogody.');
+    const parts = [
+      data.description,
+      data.temperature !== null ? `${Math.round(data.temperature)}°C` : '',
+      data.feelsLike !== null ? `odczuwalna ${Math.round(data.feelsLike)}°C` : '',
+      data.windKmh !== null ? `wiatr ${Math.round(data.windKmh)} km/h` : '',
+      data.rainChance !== null ? `opady ${data.rainChance}%` : '',
+    ].filter(Boolean);
+    showToast(parts.join(', '));
+  } catch (error) {
+    showToast(error.message || 'Nie udało się pobrać pogody.');
+  }
+});
 $('#help-button').addEventListener('click', () => els.helpDialog.showModal());
 document.querySelectorAll('[data-close]').forEach((button) => button.addEventListener('click', () => closeDialog(button.dataset.close)));
 els.placesTab.addEventListener('click', () => setSidebarTab('places'));
