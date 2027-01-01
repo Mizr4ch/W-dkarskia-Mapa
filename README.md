@@ -45,6 +45,7 @@ Dane mają lokalną kopię na urządzeniu i po zalogowaniu synchronizują się z
 Aplikacja ma manifest, ikony Androida i service worker. Instalacja na telefonie lub tablecie wymaga udostępnienia aplikacji pod adresem HTTPS. Otwórz ją w Chrome na Androidzie i wybierz **Zainstaluj aplikację** (przycisk w menu aplikacji, jeśli Chrome go pokaże, albo menu przeglądarki ⋮). Na telefonie mapa jest nad panelem, a pinezki i dziennik przełączysz kartami; tablet w pionie pokazuje mapę i panel jeden pod drugim.
 
 Przy wdrożeniu ogranicz klucz API do dokładnego adresu strony i Maps JavaScript API. Plik `firebase-config.json` musi być dostępny w katalogu aplikacji po wdrożeniu na GitHub Pages. Sam Google Maps wymaga internetu.
+sd
 
 ## Wersja natywna na Androida
 
